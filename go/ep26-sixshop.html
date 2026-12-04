@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>식스샵으로 이동 중</title>
+<!-- 홈마 이동 페이지(2026-12-01): 영상 ep26(식스샵 MCP) 설명란 → 식스샵 프로 첫 화면.
+     편별 클릭 수를 우리만 세려고 한 번 거친다(hits.sh · 가입·쿠키·개인정보 없음). 읽기: tools/go_count.py
+     제휴 코드가 오면 아래 TARGET 을 바꾸고 그때 설명란의 관계 고지도 함께 고친다(출고검수 12-01). -->
+<style>
+ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f17;color:#e8ecf3;
+      font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:0 16px}
+ a{color:#7cc4ff}
+ p{font-size:17px;line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+<p>식스샵 프로 페이지로 넘어가는 중입니다.<br>
+바로 안 넘어가면 <a id="go" href="https://www.sixshop.com/">여기를 눌러 주세요</a>.</p>
+<script>
+(function(){
+  var TARGET=document.getElementById('go').href;
+  var done=false, go=function(){ if(done)return; done=true; location.replace(TARGET); };
+  try{
+    if(sessionStorage.getItem('go_ep26_sixshop')){ go(); return; }
+    sessionStorage.setItem('go_ep26_sixshop','1');
+  }catch(e){}
+  try{
+    var i=new Image(); i.referrerPolicy='no-referrer';
+    i.onload=go; i.onerror=go;
+    i.src='https://hits.sh/noble00305.github.io/homgwart-mediakit/go/ep26-sixshop.svg?t='+Date.now();
+  }catch(e){ go(); }
+  setTimeout(go, 900);
+})();
+</script>
+</body>
+</html>
