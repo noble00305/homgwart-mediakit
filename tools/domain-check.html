@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도메인 연결 진단기 — 내 주소가 왜 안 열리는지 지금 재 봅니다</title>
+<meta name="description" content="도메인 주소만 넣으면 지금 이 순간의 네임서버·A·CNAME 값을 재서, 쓰려는 빌더(카페24·아임웹·식스샵·윅스)가 요구하는 값과 맞는지 칸마다 알려 줍니다. 가입·저장 없음.">
+<!-- 12-21 홈마-78 · 설계서 research/설계서_도메인연결진단기_20261221.md · 값은 공용 DNS(DNS-over-HTTPS, cloudflare-dns.com)에서 브라우저가 직접 잼 · 서버·저장·쿠키 없음 · 진단 횟수만 hits.sh 픽셀로 셈 -->
+<!-- RULES 값 출처 = research/진단기_목표값.csv(12-21 세션이 공식 원문 직접 열람). 값이 바뀌면 그 표부터 고친다 -->
+<style>
+ :root{--bg:#0b0f17;--card:#141b27;--ink:#e8ecf3;--mute:#9aa6b8;--ok:#3ddc97;--bad:#ff6b6b;--warn:#ffc35c;--accent:#7cc4ff}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
+ main{max-width:640px;margin:0 auto;padding:28px 16px 60px}
+ h1{font-size:24px;margin:0 0 6px}
+ .sub{color:var(--mute);margin:0 0 22px;font-size:15px}
+ label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+ input,select,button{width:100%;font-size:17px;padding:13px 14px;border-radius:10px;border:1px solid #2a3547;background:#0f1520;color:var(--ink)}
+ button{background:var(--accent);color:#06121f;border:0;font-weight:700;margin-top:18px;cursor:pointer}
+ button:disabled{opacity:.5}
+ .row{background:var(--card);border-radius:12px;padding:14px 16px;margin-top:12px}
+ .row b{display:block;margin-bottom:4px}
+ .ok b::before{content:"✅ "} .bad b::before{content:"❌ "} .warn b::before{content:"⚠️ "}
+ code{background:#0f1520;padding:1px 6px;border-radius:6px;font-size:14px;word-break:break-all}
+ .fix{margin-top:8px;color:var(--ink)}
+ .mute{color:var(--mute);font-size:13px}
+ footer{margin-top:28px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+ <h1>도메인 연결 진단기</h1>
+ <p class="sub">주소를 넣으면 지금 이 순간 그 주소가 어디를 가리키는지 재서, 쓰려는 빌더가 요구하는 값과 칸마다 맞대어 봅니다. 가입도 저장도 없습니다.</p>
+
+ <label for="dom">내 도메인 (https·www 빼고)</label>
+ <input id="dom" placeholder="예: mybrand.co.kr" autocomplete="off" inputmode="url">
+
+ <label for="bld">연결하려는 빌더</label>
+ <select id="bld"></select>
+
+ <button id="run">지금 재 보기</button>
+ <div id="out" aria-live="polite"></div>
+
+ <footer>값은 공용 DNS(Cloudflare DNS-over-HTTPS)에서 이 브라우저가 직접 읽습니다. 바꾼 직전이라면 몇 분~몇 시간 옛 값이 보일 수 있습니다 — 잠시 뒤 다시 재 보세요. 진단 횟수만 익명으로 셉니다(넣은 주소는 보내지 않습니다).</footer>
+</main>
+<script>
+// 빌더별 목표값 — research/진단기_목표값.csv(공식 원문)로만 채운다. kind: NS(네임서버 일치) · POINT(A+www CNAME) · NSANY(고정값 없음 → 나란히 보기)
+const RULES = {
+  cafe24: {name:"카페24 쇼핑몰", kind:"NS", ns:/^(ns[0-2]?|dns[12])\.cafe24\.(com|co\.kr)\.?$/i,
+    want:"dns1.cafe24.com · dns1.cafe24.co.kr · dns2.cafe24.com · dns2.cafe24.co.kr",
+    fix:"도메인을 산 곳(예: 가비아)의 「네임서버 설정」에 위 네 값을 넣고 저장합니다. 그다음 카페24 관리자 › 쇼핑몰 설정 › 도메인 설정 › 보유 도메인 연결하기에 주소를 넣습니다.",
+    note:"카페24 쇼핑몰은 하위 도메인(shop.내주소)만 따로 연결할 수 없습니다. 뿌리 도메인부터 연결해야 합니다. 카페24 공식 안내의 반영 시간은 24~48시간입니다. 운영 중인 카페24 쇼핑몰은 ns.cafe24.com · ns1.cafe24.com 꼴 네임서버를 쓰는 곳도 많습니다. 이것도 카페24 네임서버라 통과로 봅니다."},
+  imweb: {name:"아임웹", kind:"NS", ns:/(^|\.)hostcocoa\.com\.?$/i,
+    want:"아임웹 관리자 화면에 나온 …hostcocoa.com 네임서버 4개",
+    fix:"아임웹 관리자 › 도메인 화면에 나온 네임서버 4개(사이트마다 다름 · 도움말의 예시 값을 그대로 쓰면 안 됩니다)를 도메인 산 곳의 「네임서버 설정」에 넣습니다.",
+    note:"www나 하위 주소만 CNAME으로 붙이려면 아임웹에 「CNAME 연결 허용 신청」을 먼저 해야 합니다(아임웹 공식 도움말)."},
+  sixshop:{name:"식스샵 프로", kind:"NSANY",
+    fix:"식스샵 프로 › 설정 › 도메인 › 외부 도메인 연결하기에서 발급된 네임서버 호스트 이름 4개를 도메인 산 곳의 「네임서버 설정」에 넣습니다. 주소는 www 빼고 소문자로 등록합니다.",
+    note:"식스샵 프로의 네임서버는 쇼핑몰마다 발급돼 공개된 고정값이 없습니다. 아래 「지금 잰 값」의 네임서버 4개가 관리자 화면 값과 같은지 나란히 보세요."},
+  wix: {name:"윅스(Wix)", kind:"POINT", a:"185.230.63.107", cname:/^pointing\.wixdns\.net\.?$/i,
+    fix:"도메인 산 곳의 DNS 설정에서 A 레코드(호스트 @) 값을 185.230.63.107 로, CNAME 레코드(호스트 www) 값을 pointing.wixdns.net 으로 둡니다(Wix 공식 포인팅 방식).",
+    note:"Wix 네임서버 방식으로 연결했다면 이 비교 대신 Wix 계정에 나온 네임서버와 맞대어 보세요."}
+};
+const sel=document.getElementById('bld');
+for(const k in RULES){const o=document.createElement('option');o.value=k;o.textContent=RULES[k].name;sel.appendChild(o);}
+
+async function q(name,type){
+  const r=await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,{headers:{accept:'application/dns-json'}});
+  const j=await r.json();
+  return {status:j.Status,ans:(j.Answer||[]).filter(a=>a.type===({NS:2,A:1,CNAME:5}[type])).map(a=>a.data)};
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function row(cls,title,body){return `<div class="row ${cls}"><b>${esc(title)}</b>${body}</div>`;}
+function clean(v){return v.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/.*$/,'');}
+function count(){try{const i=new Image();i.referrerPolicy='no-referrer';i.src='https://hits.sh/noble00305.github.io/homgwart-mediakit/tools/domain-check-run.svg?t='+Date.now();}catch(e){}}
+
+document.getElementById('run').onclick=async()=>{
+  const d=clean(document.getElementById('dom').value), k=sel.value, R=RULES[k], out=document.getElementById('out');
+  if(!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)){out.innerHTML=row('warn','주소 모양이 아닙니다','<div class="fix">예: <code>mybrand.co.kr</code> 처럼 넣어 주세요.</div>');return;}
+  const btn=document.getElementById('run'); btn.disabled=true; btn.textContent='재는 중…'; count();
+  try{
+    const [ns,a,wa,wc]=await Promise.all([q(d,'NS'),q(d,'A'),q('www.'+d,'A'),q('www.'+d,'CNAME')]);
+    let h='';
+    if(ns.status===3){ h+=row('bad','이 주소는 아직 인터넷에 없습니다','<div class="fix">등록(구매)이 안 됐거나 철자가 다릅니다. 산 곳의 「내 도메인」 목록에서 철자를 확인하세요.</div>'); }
+    else{
+      if(R.kind==='NS'){
+        const pass=ns.ans.length&&ns.ans.every(x=>R.ns.test(x));
+        h+=pass? row('ok',`네임서버가 ${R.name} 쪽을 가리킵니다`,'<div class="fix">빌더 관리자 쪽 연결만 끝나면 됩니다. 이미 했다면 반영을 기다리는 중입니다.</div>')
+               : row('bad',`네임서버가 아직 ${R.name} 쪽이 아닙니다`,`<div>필요: <code>${esc(R.want)}</code></div><div class="fix">${esc(R.fix)}</div>`);
+      } else if(R.kind==='POINT'){
+        const okA=a.ans.length&&a.ans.every(x=>x===R.a), okW=wc.ans.some(x=>R.cname.test(x));
+        h+=row(okA?'ok':'bad', okA?'뿌리 A 레코드가 Wix를 가리킵니다':'뿌리 A 레코드가 아직 Wix 값이 아닙니다', '');
+        h+=row(okW?'ok':'bad', okW?'www CNAME이 Wix를 가리킵니다':'www CNAME이 아직 Wix 값이 아닙니다', (okA&&okW)?'':`<div class="fix">${esc(R.fix)}</div>`);
+      } else {
+        h+=row('warn',`${R.name} 네임서버는 쇼핑몰마다 다르게 발급됩니다`,`<div class="fix">${esc(R.fix)}</div>`);
+      }
+      if(R.note) h+=row('warn','알아 둘 것',`<div class="fix">${esc(R.note)}</div>`);
+      h+=row('', '지금 잰 값', `<div>네임서버: ${ns.ans.map(x=>`<code>${esc(x)}</code>`).join(' ')||'<span class="mute">없음</span>'}</div>
+        <div>뿌리 A: ${a.ans.map(x=>`<code>${esc(x)}</code>`).join(' ')||'<span class="mute">없음</span>'}</div>
+        <div>www: ${(wc.ans.concat(wa.ans)).map(x=>`<code>${esc(x)}</code>`).join(' ')||'<span class="mute">없음</span>'}</div>`);
+    }
+    out.innerHTML=h; out.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){ out.innerHTML=row('warn','재는 중 문제가 생겼습니다','<div class="fix">잠시 뒤 다시 눌러 주세요.</div>'); }
+  btn.disabled=false; btn.textContent='지금 재 보기';
+};
+</script>
+</body>
+</html>
