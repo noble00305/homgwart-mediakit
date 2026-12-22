@@ -21,6 +21,7 @@
  button:disabled{opacity:.5}
  .row{background:var(--card);border-radius:12px;padding:14px 16px;margin-top:12px}
  .row b{display:block;margin-bottom:4px}
+ .nw{white-space:nowrap} .val{display:block;margin:4px 0;width:fit-content;max-width:100%}
  .ok b::before{content:"✅ "} .bad b::before{content:"❌ "} .warn b::before{content:"⚠️ "}
  code{background:#0f1520;padding:1px 6px;border-radius:6px;font-size:14px;word-break:break-all}
  .fix{margin-top:8px;color:var(--ink)}
@@ -47,7 +48,7 @@
 <script>
 // 빌더별 목표값 — research/진단기_목표값.csv(공식 원문)로만 채운다. kind: NS(네임서버 일치) · POINT(A+www CNAME) · NSANY(고정값 없음 → 나란히 보기)
 const RULES = {
-  cafe24: {name:"카페24 쇼핑몰", kind:"NS", ns:/^(ns[0-2]?|dns[12]|ns-\d{2,5})\.cafe24\.(com|co\.kr)\.?$/i,
+  cafe24: {name:"카페24 쇼핑몰", kind:"NS", okmsg:"아래 네임서버가 내 관리자 화면의 네 줄과 같은지 보고, 카페24 쪽 연결을 마치면 됩니다. 이미 했다면 반영을 기다리는 중입니다.", ns:/^(ns[0-2]?|dns[12]|ns-\d{2,5})\.cafe24\.(com|co\.kr)\.?$/i,
     want:"카페24 관리자 화면에 뜨는 1차~4차 네임서버 (예: ns-1109.cafe24.com)",
     fix:"카페24 관리자 › 쇼핑몰 설정 › 기본 설정 › 도메인 설정 › 보유도메인 「연결하기」에 주소를 넣고 「추가」를 누르면 네임서버 네 줄이 나옵니다. 그 네 줄을 도메인을 산 곳(예: 가비아)의 「네임서버 설정」에 넣고 저장한 뒤, 카페24 화면의 「도메인을 연결합니다」를 누릅니다.",
     note:"카페24 쇼핑몰은 하위 도메인(shop.내주소)만 따로 연결할 수 없습니다. 뿌리 도메인부터 연결해야 합니다. 카페24 공식 안내의 반영 시간은 24~48시간입니다. 네임서버 이름은 ns-1109 · dns1 · ns1 처럼 여러 꼴이 있고, 내 관리자 화면에 뜬 값이 기준입니다. 어느 꼴이든 카페24 네임서버면 통과로 봅니다."},
@@ -74,6 +75,10 @@ async function q(name,type){
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function row(cls,title,body){return `<div class="row ${cls}"><b>${esc(title)}</b>${body}</div>`;}
+// 응답 실패(Status 0·3 이 아님)는 「없음」이 아니라 「읽지 못함」 (12-22 출고검수 보완 1)
+const failed=r=>r.status!==0&&r.status!==3;
+const val=(...rs)=>{const v=rs.flatMap(r=>r.ans);return v.length?v.map(x=>`<code class="val">${esc(x.replace(/\.$/,''))}</code>`).join(''):`<span class="mute">${rs.some(failed)?'읽지 못함':'없음'}</span>`;};
+const note=t=>esc(t).replace(/ns-\d+/g,'<span class="nw">$&</span>');
 function clean(v){return v.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/.*$/,'');}
 function count(){try{const i=new Image();i.referrerPolicy='no-referrer';i.src='https://hits.sh/noble00305.github.io/homgwart-mediakit/tools/domain-check-run.svg?t='+Date.now();}catch(e){}}
 
@@ -83,27 +88,32 @@ document.getElementById('run').onclick=async()=>{
   const btn=document.getElementById('run'); btn.disabled=true; btn.textContent='재는 중…'; count();
   try{
     const [ns,a,wa,wc]=await Promise.all([q(d,'NS'),q(d,'A'),q('www.'+d,'A'),q('www.'+d,'CNAME')]);
-    let h='';
-    if(ns.status===3){ h+=row('bad','이 주소는 아직 인터넷에 없습니다','<div class="fix">등록(구매)이 안 됐거나 철자가 다릅니다. 산 곳의 「내 도메인」 목록에서 철자를 확인하세요.</div>'); }
+    let h=''; if(ns.status===3&&a.status!==3) ns.status=2; // NS 만 「없음」이면 묵은 답일 수 있음 → 읽지 못함(12-22 출고검수)
+    if(ns.status===3){ h+=row('bad','이 주소를 찾지 못했습니다','<div class="fix">철자가 다르거나 아직 등록(구매)이 안 된 주소일 수 있습니다. 산 곳의 「내 도메인」 목록에서 철자를 확인하세요. 방금 산 도메인이면 잠시 뒤 다시 재 보세요. 하위 주소(shop.내주소)를 넣었다면 뿌리 도메인으로 넣어 주세요.</div>'); }
     else{
-      if(R.kind==='NS'){
+      if(!ns.ans.length && !(R.kind==='POINT' && !failed(a))){
+        h+= ns.status===0
+          ? row('warn','네임서버가 따로 없는 주소입니다','<div class="fix">shop.내주소.com 같은 하위 주소를 넣었다면 앞부분을 뺀 뿌리 도메인(내주소.com)으로 넣어 주세요.</div>')
+          : row('warn','지금은 네임서버를 읽지 못했습니다','<div class="fix">네임서버를 막 바꿨거나, 빌더 쪽 연결이 아직 끝나지 않았을 때 이렇게 나올 수 있습니다. 도메인 산 곳에 저장된 네임서버가 빌더 관리자 화면의 값과 같은지 보고, 빌더 쪽 연결까지 마친 뒤 다시 재 보세요. 하위 주소(shop.내주소)를 넣었다면 뿌리 도메인으로 넣어 주세요.</div>');
+        h+=row('','연결하는 순서',`<div class="fix">${esc(R.fix)}</div>`);
+      } else if(R.kind==='NS'){
         const pass=ns.ans.length&&ns.ans.every(x=>R.ns.test(x));
-        h+=pass? row('ok',`네임서버가 ${R.name} 쪽을 가리킵니다`,'<div class="fix">빌더 관리자 쪽 연결만 끝나면 됩니다. 이미 했다면 반영을 기다리는 중입니다.</div>')
+        h+=pass? row('ok',`네임서버가 ${R.name} 쪽을 가리킵니다`,`<div class="fix">${esc(R.okmsg||'빌더 관리자 쪽 연결만 끝나면 됩니다. 이미 했다면 반영을 기다리는 중입니다.')}</div>`)
                : R.soft ? row('warn',`네임서버가 ${R.name} 것이 아닙니다`,`<div class="fix">${esc(R.soft_msg)}</div><div>네임서버 방식이라면 필요: <code>${esc(R.want)}</code></div><div class="fix">${esc(R.fix)}</div>`)
                : row('bad',`네임서버가 아직 ${R.name} 쪽이 아닙니다`,`<div>필요: <code>${esc(R.want)}</code></div><div class="fix">${esc(R.fix)}</div>`);
       } else if(R.kind==='POINT' && ns.ans.length && ns.ans.every(x=>R.nsalt.test(x))){
         h+=row('ok','Wix 네임서버 방식으로 연결돼 있습니다','<div class="fix">네임서버가 Wix 것이라 A·CNAME 값은 Wix가 알아서 관리합니다. Wix 계정 › 도메인에 나온 네임서버와 같은지만 보세요.</div>');
       } else if(R.kind==='POINT'){
         const okA=a.ans.length&&a.ans.every(x=>R.aok.includes(x)), okW=wc.ans.some(x=>R.cname.test(x));
-        h+=row(okA?'ok':'bad', okA?'뿌리 A 레코드가 Wix를 가리킵니다':'뿌리 A 레코드가 아직 Wix 값이 아닙니다', '');
-        h+=row(okW?'ok':'bad', okW?'www CNAME이 Wix를 가리킵니다':'www CNAME이 아직 Wix 값이 아닙니다', (okA&&okW)?'':`<div class="fix">${esc(R.fix)}</div>`);
+        h+=row(okA?'ok':failed(a)?'warn':'bad', okA?'뿌리 A 레코드가 Wix를 가리킵니다':failed(a)?'뿌리 A 레코드를 지금 읽지 못했습니다':'뿌리 A 레코드가 아직 Wix 값이 아닙니다', '');
+        h+=row(okW?'ok':failed(wc)?'warn':'bad', okW?'www CNAME이 Wix를 가리킵니다':failed(wc)?'www CNAME을 지금 읽지 못했습니다':'www CNAME이 아직 Wix 값이 아닙니다', (okA&&okW)?'':`<div class="fix">${esc(R.fix)}</div>`);
       } else {
         h+=row('warn',`${R.name} 네임서버는 쇼핑몰마다 다르게 발급됩니다`,`<div class="fix">${esc(R.fix)}</div>`);
       }
-      if(R.note) h+=row('warn','알아 둘 것',`<div class="fix">${esc(R.note)}</div>`);
-      h+=row('', '지금 잰 값', `<div>네임서버: ${ns.ans.map(x=>`<code>${esc(x)}</code>`).join(' ')||'<span class="mute">없음</span>'}</div>
-        <div>뿌리 A: ${a.ans.map(x=>`<code>${esc(x)}</code>`).join(' ')||'<span class="mute">없음</span>'}</div>
-        <div>www: ${(wc.ans.concat(wa.ans)).map(x=>`<code>${esc(x)}</code>`).join(' ')||'<span class="mute">없음</span>'}</div>`);
+      if(R.note) h+=row('warn','알아 둘 것',`<div class="fix">${note(R.note)}</div>`);
+      h+=row('', '지금 잰 값', `<div>네임서버: ${val(ns)}</div>
+        <div>뿌리 A: ${val(a)}</div>
+        <div>www: ${val(wc,wa)}</div>`);
     }
     out.innerHTML=h; out.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){ out.innerHTML=row('warn','재는 중 문제가 생겼습니다','<div class="fix">잠시 뒤 다시 눌러 주세요.</div>'); }
