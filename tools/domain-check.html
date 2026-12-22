@@ -6,7 +6,7 @@
 <link rel="canonical" href="https://noble00305.github.io/homgwart-mediakit/tools/domain-check.html">
 <title>도메인 연결 진단기 — 내 주소가 왜 안 열리는지 지금 재 봅니다</title>
 <meta name="description" content="도메인 주소만 넣으면 지금 이 순간의 네임서버·A·CNAME 값을 재서, 쓰려는 빌더(카페24·아임웹·식스샵·윅스)가 요구하는 값과 맞는지 칸마다 알려 줍니다. 가입·저장 없음.">
-<!-- 12-21 홈마-78 · 설계서 research/설계서_도메인연결진단기_20261221.md · 값은 공용 DNS(DNS-over-HTTPS, cloudflare-dns.com)에서 브라우저가 직접 잼 · 서버·저장·쿠키 없음 · 진단 횟수만 hits.sh 픽셀로 셈 -->
+<!-- 12-21 홈마-78 · 설계서 research/설계서_도메인연결진단기_20261221.md · 값은 공용 DNS(DNS-over-HTTPS, cloudflare-dns.com · 안 되면 dns.google)에서 브라우저가 직접 잼 · 서버·저장·쿠키 없음 · 진단 횟수만 hits.sh 픽셀로 셈 -->
 <!-- RULES 값 출처 = research/진단기_목표값.csv(12-21 세션이 공식 원문 직접 열람). 값이 바뀌면 그 표부터 고친다 -->
 <style>
  :root{--bg:#0b0f17;--card:#141b27;--ink:#e8ecf3;--mute:#9aa6b8;--ok:#3ddc97;--bad:#ff6b6b;--warn:#ffc35c;--accent:#7cc4ff}
@@ -43,7 +43,7 @@
  <button id="run">지금 재 보기</button>
  <div id="out" aria-live="polite"></div>
 
- <footer>값은 공용 DNS(Cloudflare DNS-over-HTTPS)에서 이 브라우저가 직접 읽습니다. 바꾼 직전이라면 몇 분~몇 시간 옛 값이 보일 수 있습니다 — 잠시 뒤 다시 재 보세요. 진단 횟수만 익명으로 셉니다(넣은 주소는 보내지 않습니다).</footer>
+ <footer>값은 공용 DNS(Cloudflare, 안 되면 Google)에서 이 브라우저가 직접 읽습니다. 바꾼 직전이라면 몇 분~몇 시간 옛 값이 보일 수 있습니다 — 잠시 뒤 다시 재 보세요. 진단 횟수만 익명으로 셉니다(넣은 주소는 보내지 않습니다).</footer>
 </main>
 <script>
 // 빌더별 목표값 — research/진단기_목표값.csv(공식 원문)로만 채운다. kind: NS(네임서버 일치) · POINT(A+www CNAME) · NSANY(고정값 없음 → 나란히 보기)
@@ -68,10 +68,17 @@ const sel=document.getElementById('bld');
 for(const k in RULES){const o=document.createElement('option');o.value=k;o.textContent=RULES[k].name;sel.appendChild(o);}
 try{const b=new URLSearchParams(location.search).get('b');if(b&&RULES[b])sel.value=b;}catch(e){}
 
-async function q(name,type){
-  const r=await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,{headers:{accept:'application/dns-json'}});
+async function ask(base,name,type){
+  const r=await fetch(`${base}?name=${encodeURIComponent(name)}&type=${type}`,{headers:{accept:'application/dns-json'}});
   const j=await r.json();
   return {status:j.Status,ans:(j.Answer||[]).filter(a=>a.type===({NS:2,A:1,CNAME:5}[type])).map(a=>a.data)};
+}
+// 클라우드플레어가 정상 답을 못 주면 구글에 한 번 더 묻고, 구글이 정상(0)일 때만 그 값을 씀 (12-22 hommademo.shop 실측: 구글이 먼저 새 값을 줌)
+async function q(name,type){
+  let c=null; try{c=await ask('https://cloudflare-dns.com/dns-query',name,type);}catch(e){}
+  if(c&&c.status===0) return c;
+  try{const g=await ask('https://dns.google/resolve',name,type); if(g.status===0||!c) return g;}catch(e){if(!c) throw e;}
+  return c;
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function row(cls,title,body){return `<div class="row ${cls}"><b>${esc(title)}</b>${body}</div>`;}
