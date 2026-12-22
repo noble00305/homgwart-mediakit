@@ -64,6 +64,7 @@ const RULES = {
 };
 const sel=document.getElementById('bld');
 for(const k in RULES){const o=document.createElement('option');o.value=k;o.textContent=RULES[k].name;sel.appendChild(o);}
+try{const b=new URLSearchParams(location.search).get('b');if(b&&RULES[b])sel.value=b;}catch(e){}
 
 async function q(name,type){
   const r=await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,{headers:{accept:'application/dns-json'}});
