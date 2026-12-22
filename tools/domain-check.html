@@ -58,7 +58,7 @@ const RULES = {
   sixshop:{name:"식스샵 프로", kind:"NSANY",
     fix:"식스샵 프로 › 설정 › 도메인 › 외부 도메인 연결하기에서 발급된 네임서버 호스트 이름 4개를 도메인 산 곳의 「네임서버 설정」에 넣습니다. 주소는 www 빼고 소문자로 등록합니다.",
     note:"식스샵 프로의 네임서버는 쇼핑몰마다 발급돼 공개된 고정값이 없습니다. 아래 「지금 잰 값」의 네임서버 4개가 관리자 화면 값과 같은지 나란히 보세요."},
-  wix: {name:"윅스(Wix)", kind:"POINT", a:"185.230.63.107", cname:/^pointing\.wixdns\.net\.?$/i, nsalt:/\.wixdns\.net\.?$/i,
+  wix: {name:"윅스(Wix)", kind:"POINT", a:"185.230.63.107", aok:["185.230.63.107","185.230.63.171","185.230.63.186"], cname:/^pointing\.wixdns\.net\.?$/i, nsalt:/\.wixdns\.net\.?$/i,
     fix:"도메인 산 곳의 DNS 설정에서 A 레코드(호스트 @) 값을 185.230.63.107 로, CNAME 레코드(호스트 www) 값을 pointing.wixdns.net 으로 둡니다(Wix 공식 포인팅 방식).",
     note:"Wix 연결은 두 가지입니다 — 네임서버를 Wix 것(…wixdns.net)으로 바꾸는 방식이면 자동으로 ✅, 산 곳에 A·CNAME만 거는 포인팅 방식이면 위 두 값과 맞대어 봅니다."}
 };
@@ -92,7 +92,7 @@ document.getElementById('run').onclick=async()=>{
       } else if(R.kind==='POINT' && ns.ans.length && ns.ans.every(x=>R.nsalt.test(x))){
         h+=row('ok','Wix 네임서버 방식으로 연결돼 있습니다','<div class="fix">네임서버가 Wix 것이라 A·CNAME 값은 Wix가 알아서 관리합니다. Wix 계정 › 도메인에 나온 네임서버와 같은지만 보세요.</div>');
       } else if(R.kind==='POINT'){
-        const okA=a.ans.length&&a.ans.every(x=>x===R.a), okW=wc.ans.some(x=>R.cname.test(x));
+        const okA=a.ans.length&&a.ans.every(x=>R.aok.includes(x)), okW=wc.ans.some(x=>R.cname.test(x));
         h+=row(okA?'ok':'bad', okA?'뿌리 A 레코드가 Wix를 가리킵니다':'뿌리 A 레코드가 아직 Wix 값이 아닙니다', '');
         h+=row(okW?'ok':'bad', okW?'www CNAME이 Wix를 가리킵니다':'www CNAME이 아직 Wix 값이 아닙니다', (okA&&okW)?'':`<div class="fix">${esc(R.fix)}</div>`);
       } else {
