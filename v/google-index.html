@@ -6,6 +6,7 @@
 <title>홈페이지가 구글에 안 뜰 때 보는 순서: 서치콘솔 이유 문구별로 할 일 | 홈페이지마법사</title>
 <meta name="description" content="서치콘솔에 등록했는데 구글에 안 뜰 때, URL 검사 한 줄로 까닭을 가르는 순서. 모르는 주소·막힌 주소·보고도 안 넣은 주소마다 할 일이 다릅니다.">
 <link rel="canonical" href="https://noble00305.github.io/homgwart-mediakit/v/google-index.html">
+<meta property="og:type" content="article"><meta property="og:url" content="https://noble00305.github.io/homgwart-mediakit/v/google-index.html"><meta property="og:title" content="홈페이지가 구글에 안 뜰 때 보는 순서: 서치콘솔 이유 문구별로 할 일"><meta property="og:description" content="서치콘솔에 등록했는데 구글에 안 뜰 때, URL 검사 한 줄로 까닭을 가르는 순서. 모르는 주소·막힌 주소·보고도 안 넣은 주소마다 할 일이 다릅니다."><meta property="og:image" content="https://noble00305.github.io/homgwart-mediakit/og.png"><meta property="og:locale" content="ko_KR">
 <style>
 :root{--bg:#0b0f17;--card:#131a26;--fg:#e8ecf3;--mut:#9aa6b8;--ac:#7cc4ff;--hi:#ffd166;--line:#233044}
 *{box-sizing:border-box} body{margin:0;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -38,14 +39,16 @@ footer{color:var(--mut);font-size:14px;margin-top:40px;border-top:1px solid var(
 <div class="tw"><table>
 <tr><th>서치콘솔 문구</th><th>뜻</th><th>할 일</th></tr>
 <tr><td>Google에는 아직 알려지지 않은 URL</td><td>구글이 이 주소를 본 적이 없음</td><td>「색인 생성 요청」을 누르고, 첫 화면에서 이 쪽으로 가는 링크를 겁니다</td></tr>
-<tr><td>NOINDEX 태그로 막힘</td><td>내 쪽이 「넣지 마세요」라고 말하고 있음</td><td>noindex 를 지우고 「실제 URL 테스트」로 풀렸는지 확인한 뒤 요청합니다</td></tr>
+<tr><td>‘NOINDEX’ 태그에 의해 제외되었습니다</td><td>내 쪽이 「넣지 마세요」라고 말하고 있음</td><td>noindex 를 지우고 「실제 URL 테스트」로 풀렸는지 확인한 뒤 요청합니다</td></tr>
 <tr><td>발견됨 - 현재 색인이 생성되지 않음</td><td>주소는 알지만 아직 안 와 봄</td><td>기다립니다. 급한 쪽만 한 번 요청합니다</td></tr>
-<tr><td>크롤링됨 - 현재 색인이 생성되지 않음</td><td>와서 봤지만 넣지 않음</td><td>요청을 되풀이하지 말고, 그 쪽에만 있는 내용을 채우고 다른 쪽에서 링크를 겁니다. 그래도 들어간다는 보장은 없습니다</td></tr>
+<tr><td>크롤링됨 - 현재 색인이 생성되지 않음</td><td>와서 봤지만 넣지 않음</td><td>구글은 꼭 문제는 아니라고 안내합니다. 중요한 쪽이면 「실제 URL 테스트」로 막힌 곳이 없는지 먼저 봅니다. 막힌 곳이 없으면 그 쪽에만 있는 내용을 채우고 다른 쪽에서 링크를 겁니다(이 부분은 구글 처방이 아니라 저희 판단이고, 들어간다는 보장은 없습니다)</td></tr>
+<tr><td>URL이 Google에 등록되어 있음</td><td>이미 들어가 있음</td><td>색인 문제가 아닙니다. 찾는 검색어에서 순위가 낮아 안 보일 수 있으니 요청을 더 하지 않습니다</td></tr>
 </table></div>
+<p class="note">저희 첫 화면도 12월 23일에 「크롤링됨 - 현재 색인이 생성되지 않음」이었습니다. 결과가 바뀌면 여기에 이어 적겠습니다.</p>
 <h2>3. 요청은 한 번이면 됩니다</h2>
 <p>구글 안내로는 같은 주소를 여러 번 요청해도 더 빨리 오지 않고, 요청했다고 검색에 꼭 나오는 것도 아닙니다. 며칠에서 몇 주가 걸릴 수 있습니다.</p>
 <p class="note">근거: <a href="https://support.google.com/webmasters/answer/7440203?hl=ko">페이지 색인 생성 보고서</a> · <a href="https://support.google.com/webmasters/answer/9012289?hl=ko">URL 검사 도구</a> · <a href="https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl?hl=ko">크롤링 요청</a> (2026년 12월 23일 확인)</p>
-<footer>직접 해 본 화면은 유튜브 홈페이지마법사에서 볼 수 있습니다. <a href="../index.html">처음으로</a></footer>
+<footer><a href="../index.html">처음으로</a></footer>
 </main>
 </body>
 </html>
