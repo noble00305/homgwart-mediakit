@@ -26,6 +26,7 @@
  code{background:#0f1520;padding:1px 6px;border-radius:6px;font-size:14px;word-break:break-all}
  .fix{margin-top:8px;color:var(--ink)}
  .mute{color:var(--mute);font-size:13px}
+ .go{display:block;color:var(--accent);font-weight:700;padding:10px 0}
  footer{margin-top:28px;color:var(--mute);font-size:13px}
 </style>
 </head>
@@ -48,7 +49,8 @@
 <script>
 // 빌더별 목표값 — research/진단기_목표값.csv(공식 원문)로만 채운다. kind: NS(네임서버 일치) · POINT(A+www CNAME) · NSANY(고정값 없음 → 나란히 보기)
 const RULES = {
-  cafe24: {name:"카페24 쇼핑몰", kind:"NS", okmsg:"아래 네임서버가 내 관리자 화면의 네 줄과 같은지 보고, 카페24 쪽 연결을 마치면 됩니다. 이미 했다면 반영을 기다리는 중입니다.", ns:/^(ns[0-2]?|dns[12]|ns-\d{2,5})\.cafe24\.(com|co\.kr)\.?$/i,
+  cafe24: {name:"카페24 쇼핑몰", kind:"NS", vid:{id:"qlGIMhHm1pg",bad:[12,"카페24에서 추가하고 가비아에서 바꾸는 장면 보기"],ok:[55,"언제 열리는지 재 본 장면 보기"],foot:"가비아에서 산 주소로 직접 해 본 1분 35초 영상입니다.", okfoot:" 대표 도메인 설정은 영상에 나오지 않습니다."},
+    after:"주소가 다 열리면 카페24 도메인 관리의 「대표 도메인 설정」에서 내 주소를 골라 주세요(카페24 안내 기준). 연결만 했을 때 저희 쇼핑몰은 「대표」가 cafe24.com 주소 그대로였습니다. 카카오 로그인을 쓴다면 바꾼 뒤 로그인이 되는지 확인하세요.", okmsg:"아래 네임서버가 내 관리자 화면의 네 줄과 같은지 보고, 카페24 쪽 연결을 마치면 됩니다. 이미 했다면 반영을 기다리는 중입니다.", ns:/^(ns[0-2]?|dns[12]|ns-\d{2,5})\.cafe24\.(com|co\.kr)\.?$/i,
     want:"카페24 관리자 화면에 뜨는 1차~4차 네임서버 (예: ns-1109.cafe24.com)",
     fix:"카페24 관리자 › 쇼핑몰 설정 › 기본 설정 › 도메인 설정 › 보유도메인 「연결하기」에 주소를 넣고 「추가」를 누릅니다. ▸ 가비아에서 산 주소: 「도메인을 연결합니다」 → 「지금 가비아에서 변경하기」 → 가비아에서 로그인·본인인증하고 「변경」까지 눌러야 바뀝니다. ▸ 다른 곳에서 산 주소: 화면에 나온 네임서버 네 줄을 산 곳의 「네임서버 설정」에 넣고 저장한 뒤, 「도메인을 연결합니다」를 누릅니다.",
     note:"카페24 쇼핑몰은 하위 도메인(shop.내주소)만 따로 연결할 수 없습니다. 뿌리 도메인부터 연결해야 합니다. 카페24 공식 안내의 반영 시간은 24~48시간입니다. 네임서버 이름은 ns-1109 · dns1 · ns1 처럼 여러 꼴이 있고, 내 관리자 화면에 뜬 값이 기준입니다. 어느 꼴이든 카페24 네임서버면 통과로 봅니다."},
@@ -117,6 +119,9 @@ document.getElementById('run').onclick=async()=>{
       } else {
         h+=row('warn',`${R.name} 네임서버는 쇼핑몰마다 다르게 발급됩니다`,`<div class="fix">${esc(R.fix)}</div>`);
       }
+      const good=R.kind==='NS'&&ns.ans.length&&ns.ans.every(x=>R.ns.test(x));
+      if(good&&R.after) h+=row('warn','남은 한 단계: 대표 도메인',`<div class="fix">${esc(R.after)}</div>`);
+      if(R.vid){const [t,l]=good?R.vid.ok:R.vid.bad; h+=row('','영상으로 보기',`<a class="go" href="https://youtu.be/${R.vid.id}?t=${t}" target="_blank" rel="noopener">${esc(l)}</a><div class="mute">${esc(R.vid.foot+(good?R.vid.okfoot:""))}</div>`);}
       if(R.note) h+=row('warn','알아 둘 것',`<div class="fix">${note(R.note)}</div>`);
       h+=row('', '지금 잰 값', `<div>네임서버: ${val(ns)}</div>
         <div>뿌리 A: ${val(a)}</div>
